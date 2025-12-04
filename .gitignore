@@ -1,0 +1,20 @@
+# Large data files - download from ISTAT instead
+BL_DCIS_SPESESERSOC1.zip
+BL_DCIS_SPESESERSOC1_DSD.xml
+
+# Extracted data directories
+extracted_data/
+serv_soc_ER_x_prov_serie/
+serv_soc_Lombardia_x_prov_serie/
+
+# R files
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+
+# System files
+.DS_Store
+*.swp
+*.swo
+*~

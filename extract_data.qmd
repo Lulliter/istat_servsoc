@@ -1,0 +1,160 @@
+---
+title: "ISTAT Social Services Data Extraction"
+author: "Your Name"
+format:
+  html:
+    code-fold: false
+    toc: true
+editor: visual
+---
+
+## Overview
+
+This notebook extracts social services spending data from the ISTAT bulk download file for Italian provinces.
+
+**Data source:** `BL_DCIS_SPESESERSOC1.zip` (ISTAT Social Services Expenditure) **Time coverage:** 2011-2022 **Geographic level:** Provinces (NUTS-3)
+
+## Setup
+
+Define which provinces you want to extract:
+
+```{r}
+library(tidyverse)
+library(here)
+
+here()
+```
+
+
+```{r}
+# ============================================================================
+# CONFIGURE YOUR EXTRACTION HERE
+# ============================================================================
+
+# Option 1: Define provinces manually
+provinces_to_extract <- tribble(
+  ~code,   ~name,              ~region,
+   "ITC48", "Pavia",            "Lombardia",
+ "ITD52", "Parma",            "Emilia-Romagna"
+)
+
+# Option 2: All Lombardia provinces
+all_lombardia <- tribble(
+  ~code,   ~name,              ~region,
+  "ITC41", "Varese",           "Lombardia",
+  "ITC42", "Como",             "Lombardia",
+  "ITC43", "Lecco",            "Lombardia",
+  "ITC44", "Sondrio",          "Lombardia",
+  "ITC45", "Milano",           "Lombardia",
+  "IT108", "MonzaBrianza",     "Lombardia",
+  "ITC46", "Bergamo",          "Lombardia",
+  "ITC47", "Brescia",          "Lombardia",
+  "ITC48", "Pavia",            "Lombardia",
+  "ITC49", "Lodi",             "Lombardia",
+  "ITC4A", "Cremona",          "Lombardia",
+  "ITC4B", "Mantova",          "Lombardia",
+)
+
+# Option 3: All Emilia-Romagna provinces
+all_emilia_romagna <- tribble(
+  ~code,   ~name,              ~region,
+  "ITD51", "Piacenza",         "Emilia-Romagna",
+  "ITD52", "Parma",            "Emilia-Romagna",
+  "ITD53", "ReggioEmilia",     "Emilia-Romagna",
+  "ITD54", "Modena",           "Emilia-Romagna",
+  "ITD55", "Bologna",          "Emilia-Romagna",
+  "ITD56", "Ferrara",          "Emilia-Romagna",
+  "ITD57", "Ravenna",          "Emilia-Romagna",
+  "ITD58", "ForliCesena",      "Emilia-Romagna",
+  "ITD59", "Rimini",           "Emilia-Romagna",
+)
+
+# TErritori per confronto 
+
+confronto <- tribble(
+  ~code,   ~name,  ~level, 
+  "ITD52", "Parma", "Provincia",
+  "ITD5" , "Emilia-Romagna",  "Regione", #(region - all 9 provinces combined),
+  # "ITD1", "Provincia Autonoma Bolzano / Bozen", "Provincia Autonoma",
+  # "ITD2", "Provincia Autonoma Trento" , "Provincia Autonoma",
+  "ITDA", "Trentino-Alto Adige / Südtirol","Regione",
+  "ITD3", "Veneto","Regione",
+  "ITD4", "Friuli-Venezia Giulia","Regione",
+  "ITD5", "Emilia-Romagna", "Regione",
+  
+  
+  "ITD" , "Nord-Est", "Ripartizione",#(ripartizione - includes Trentino-Alto Adige, Veneto, Friuli-Venezia Giulia),
+  "ITC", "Nord-Ovest", "Ripartizione",#(ripartizione - includes Piemonte, Valle d'Aosta, Liguria, Lombardia),
+  "IT" , "Italia", "Ripartizione"#(entire country
+)
+
+ 
+```
+
+ 
+
+## 💻 Extraction Script
+
+```{bash}
+# Extract individual provinces by running these lines:
+chmod +x /Users/luisamimmi/Desktop/istat_servsoc/extract_region.sh
+
+# command script       INPUT_DIR    OUTPUT_DIR      REGION_CODE   REGION_NAME
+bash extract_region.sh       .      extracted_data   ITD52        Parma
+bash extract_region.sh       .      extracted_data   ITD5         ER
+
+bash extract_region.sh       .      extracted_data   ITDA         TrentinoAltoAdige
+bash extract_region.sh       .      extracted_data   ITD3         Veneto
+bash extract_region.sh       .      extracted_data   ITD4         FriuliVeneziaGiulia
+
+bash extract_region.sh       .      extracted_data   ITD          NordEst
+bash extract_region.sh       .      extracted_data   ITC          NordOvest
+bash extract_region.sh       .      extracted_data   IT           Italia
+
+
+
+```
+
+### Extract Emilia-Romagna Provinces
+
+```{bash}
+# bash extract_region.sh . extracted_data ITD51 Piacenza
+# bash extract_region.sh . extracted_data ITD52 Parma
+# bash extract_region.sh . extracted_data ITD53 ReggioEmilia
+# bash extract_region.sh . extracted_data ITD54 Modena
+# bash extract_region.sh . extracted_data ITD55 Bologna
+# bash extract_region.sh . extracted_data ITD56 Ferrara
+# bash extract_region.sh . extracted_data ITD57 Ravenna
+# bash extract_region.sh . extracted_data ITD58 ForliCesena
+# bash extract_region.sh . extracted_data ITD59 Rimini
+```
+
+## Load Data in R
+
+```{r}
+library(tidyverse)
+
+# Read all extracted files
+files <- list.files("extracted_data", pattern = "^servsoc_.*\\.csv$", full.names = TRUE)
+
+# Load and combine
+data <- map_df(files, ~{
+  read_delim(.x, delim = ";", show_col_types = FALSE) %>%
+    mutate(province = str_extract(basename(.x), "(?<=servsoc_)[^.]+"))
+})
+
+# View
+glimpse(data)
+```
+
+## Quick Summary
+
+```{r}
+# Count by province
+data %>% count(province, sort = TRUE)
+
+# Years available
+if("TIME_PERIOD" %in% names(data)) {
+  table(data$TIME_PERIOD)
+}
+```
